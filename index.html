@@ -1,0 +1,508 @@
+
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101411">
+<title>FLYZIVO — Travel eSIM</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+*{box-sizing:border-box}
+:root{
+--bg:#101411;
+--card:#1c241e;
+--lime:#c5f76d;
+--muted:#aebbae;
+color-scheme:dark;
+}
+body{
+margin:0;
+background:var(--bg);
+color:#fff;
+font-family:-apple-system,BlinkMacSystemFont,Arial,sans-serif;
+-webkit-tap-highlight-color:transparent;
+}
+main{
+max-width:600px;
+margin:auto;
+padding:calc(22px + var(--top,0px)) 18px calc(110px + env(safe-area-inset-bottom));
+}
+button,input,select{font:inherit}
+button{cursor:pointer;color:#fff;border:0}
+button:active{transform:scale(.98)}
+h1{font-size:29px;letter-spacing:-1px;margin:8px 0 18px}
+h2{font-size:20px;margin:24px 0 14px}
+p{font-size:15px;line-height:1.65;color:#fff}
+b,strong{color:inherit;font-weight:650}
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:26px}
+.logo{color:var(--lime);font-size:32px;font-weight:850;letter-spacing:-1.6px}
+.badge{font-size:10px;border:1px solid #43523d;color:var(--muted);padding:6px 10px;border-radius:20px}
+.muted{color:var(--muted);font-size:13px;line-height:1.5}
+.search,select{
+width:100%;padding:15px;
+background:#222a23;color:#fff;
+border:1px solid #344135;
+border-radius:14px;outline:none;
+font-size:16px;
+}
+.search::placeholder{color:#aebbae}
+.hero{
+display:block;width:100%;
+background:var(--lime);
+color:#182812;text-align:left;
+padding:23px;border-radius:22px;
+margin:18px 0;position:relative;
+overflow:hidden;min-height:190px;
+}
+.hero h2{font-size:31px;color:#182812;line-height:1.08;margin:14px 0;position:relative;z-index:1}
+.hero svg{position:absolute;right:-30px;bottom:-45px;width:190px;opacity:.5}
+.hero small,.hero span{position:relative;z-index:1;color:#182812}
+.tabs{display:flex;gap:4px;padding:4px;background:#222a23;border-radius:14px;margin:20px 0}
+.tabs button{flex:1;background:none;color:#fff;border-radius:10px;padding:12px 3px;font-size:13px}
+.tabs button.active{background:var(--lime);color:#182812;font-weight:700}
+.item{
+display:flex;align-items:center;text-align:left;
+width:100%;background:var(--card);
+border:1px solid #303b30;
+border-radius:15px;padding:15px 13px;
+margin:9px 0;gap:12px;color:#fff;
+}
+.flag{font-size:32px}
+.grow{flex:1}
+.price{color:var(--lime);font-size:14px;font-weight:700}
+.panel{
+padding:18px;background:var(--card);
+border:1px solid #344135;
+border-radius:17px;margin:14px 0;
+color:#fff;line-height:1.65;
+}
+.primary{
+background:var(--lime);color:#182812;
+font-weight:750;width:100%;padding:16px;
+border-radius:14px;margin:14px 0;
+}
+.back{background:#283229;padding:11px 16px;border-radius:12px;margin-bottom:20px;color:#fff}
+.chosen{border:2px solid var(--lime)}
+.notice{
+background:#253323;border-left:3px solid var(--lime);
+padding:15px;border-radius:5px 12px 12px 5px;
+margin:18px 0;line-height:1.65;color:#fff;
+}
+.step{display:flex;gap:12px;margin:17px 0;font-size:16px;line-height:1.6;color:#fff}
+.num{
+width:29px;height:29px;flex-shrink:0;
+background:var(--lime);color:#182812;
+border-radius:50%;display:grid;place-items:center;
+font-weight:700;
+}
+nav{
+position:fixed;bottom:0;left:0;right:0;
+background:#141a15;border-top:1px solid #344135;
+display:flex;justify-content:center;
+padding:13px 4px calc(16px + env(safe-area-inset-bottom));
+z-index:10;
+}
+nav button{
+background:none;color:var(--muted);
+flex:1;max-width:150px;font-size:11px;
+display:flex;flex-direction:column;
+align-items:center;gap:6px;
+}
+nav button.active{color:var(--lime)}
+nav svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.tag{color:var(--lime);font-size:11px;border:1px solid #4e6148;border-radius:20px;padding:5px 9px}
+.empty{text-align:center;padding:35px 5px}
+a{color:var(--lime)}
+select{margin:8px 0}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+
+<script>
+const tg=window.Telegram?.WebApp;
+tg?.ready();
+tg?.expand();
+tg?.setHeaderColor?.('#101411');
+tg?.setBackgroundColor?.('#101411');
+
+if(tg?.isVersionAtLeast?.('8.0')){
+try{tg.requestFullscreen()}catch(e){}
+}
+function safeArea(){
+const top=(tg?.safeAreaInset?.top||0)+(tg?.contentSafeAreaInset?.top||0);
+document.documentElement.style.setProperty('--top',top+'px');
+}
+safeArea();
+tg?.onEvent?.('safeAreaChanged',safeArea);
+tg?.onEvent?.('contentSafeAreaChanged',safeArea);
+
+const app=document.getElementById('app');
+
+const countries=[
+['🇹🇷','Турция',149,'country'],
+['🇨🇳','Китай',199,'country'],
+['🇦🇪','ОАЭ',199,'country'],
+['🇹🇭','Таиланд',149,'country'],
+['🇻🇳','Вьетнам',129,'country'],
+['🇪🇬','Египет',249,'country'],
+['🇫🇷','Франция',129,'country'],
+['🇮🇹','Италия',129,'country'],
+['🇩🇪','Германия',129,'country'],
+['🇯🇵','Япония',199,'country'],
+['🇺🇸','США',199,'country'],
+['🇰🇷','Южная Корея',179,'country'],
+['🇮🇩','Индонезия',149,'country'],
+['🇬🇪','Грузия',199,'country'],
+['🇰🇿','Казахстан',149,'country'],
+['🇪🇸','Испания',129,'country'],
+['🇬🇧','Великобритания',149,'country'],
+['🇲🇻','Мальдивы',399,'country'],
+['🇪🇺','Европа',249,'region'],
+['🌏','Азия',299,'region'],
+['🌍','Африка',399,'region'],
+['🌎','Северная Америка',299,'region'],
+['🌎','Латинская Америка',399,'region'],
+['🌐','Весь мир',499,'global']
+];
+
+const packs=[
+[1,7,1],[3,15,2],[5,30,3],
+[10,30,5],[20,30,8]
+];
+
+let page='home';
+let category='country';
+let idx=0;
+let plan=2;
+let orders=[];
+let topic='intro';
+let previous='help';
+
+const icons={
+home:'<circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18"/>',
+orders:'<rect x="6" y="3" width="12" height="18" rx="3"/><path d="M10 17h4M9 8h6v5H9z"/>',
+help:'<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .5-1 1-1 2M12 17h.01"/>',
+profile:'<circle cx="12" cy="8" r="3.5"/><path d="M5 21v-2a7 7 0 0 1 14 0v2"/>'
+};
+
+function header(){
+return '<div class="header"><div class="logo">✈ flyzivo.</div><span class="badge">DEMO 0.2.1</span></div>';
+}
+
+function navigation(){
+let active=['plans','checkout'].includes(page)?'home':
+['guide','support','check'].includes(page)?'help':page;
+document.getElementById('nav').innerHTML=
+[['home','Каталог'],['orders','Мои eSIM'],
+['help','Помощь'],['profile','Профиль']]
+.map(([k,n])=>`<button onclick="go('${k}')" class="${active===k?'active':''}"><svg viewBox="0 0 24 24">${icons[k]}</svg>${n}</button>`).join('');
+}
+
+function display(html){
+app.innerHTML=header()+html;
+navigation();
+window.scrollTo(0,0);
+}
+
+function go(p){
+page=p;
+render();
+}
+
+function back(p){
+return `<button class="back" onclick="go('${p}')">‹ Назад</button>`;
+}
+
+function steps(items){
+return items.map((s,i)=>`<div class="step"><span class="num">${i+1}</span><div>${s}</div></div>`).join('');
+}
+
+function notice(s){
+return `<div class="notice">${s}</div>`;
+}
+
+function link(t,s){
+return `<button class="item" onclick="guide('${t}')"><span class="grow">${s}</span>›</button>`;
+}
+
+function globalPlans(){
+idx=countries.findIndex(c=>c[3]==='global');
+plan=2;
+go('plans');
+}
+
+function changeCategory(c){
+category=c;
+go('home');
+}
+
+function home(){
+display(`
+<div class="muted">Твой интернет в путешествиях</div>
+<h1>Куда летим?</h1>
+<input class="search" id="search" placeholder="⌕ Найти направление" oninput="showCountries()">
+<button class="hero" onclick="globalPlans()">
+<small>FLYZIVO / GLOBAL</small>
+<h2>Весь мир<br>на связи.</h2>
+<span>Без смены SIM-карты.</span>
+<br><br>
+<span><b>Смотреть тарифы →</b></span>
+<svg viewBox="0 0 200 200" stroke="#324e24" fill="none">
+<circle cx="100" cy="100" r="93"/>
+<ellipse cx="100" cy="100" rx="68" ry="93"/>
+<ellipse cx="100" cy="100" rx="30" ry="93"/>
+<ellipse cx="100" cy="100" rx="93" ry="50"/>
+<ellipse cx="100" cy="100" rx="93" ry="18"/>
+<path d="M100 7v186M7 100h186"/>
+</svg>
+</button>
+<div class="tabs">
+${[['country','Страны'],['region','Регионы'],['global','Весь мир']].map(([k,n])=>`<button onclick="changeCategory('${k}')" class="${category===k?'active':''}">${n}</button>`).join('')}
+</div>
+<button class="item" onclick="go('check')">
+<span class="flag" style="color:var(--lime)">✓</span>
+<span class="grow"><b>Подходит ли мой телефон?</b><br><span class="muted">Проверить перед покупкой</span></span>›
+</button>
+<div id="catalog"></div>
+`);
+showCountries();
+}
+
+function showCountries(){
+const q=document.getElementById('search').value.toLowerCase().trim();
+document.getElementById('catalog').innerHTML=countries.map((c,i)=>{
+if(c[3]!==category||!c[1].toLowerCase().includes(q))return '';
+return `<button class="item" onclick="openCountry(${i})"><span class="flag">${c[0]}</span><span class="grow"><b>${c[1]}</b><br><span class="muted">Мобильный интернет</span></span><span class="price">от ${c[2]} ₽</span>›</button>`;
+}).join('')||'<p>Направления не найдены.</p>';
+}
+
+function openCountry(i){
+idx=i;plan=2;go('plans');
+}
+
+function selectPlan(i){
+plan=i;go('plans');
+}
+
+function tariffs(){
+const c=countries[idx];
+display(back('home')+`
+<div class="flag" style="font-size:52px">${c[0]}</div>
+<h1>${c[1]}</h1>
+<div class="muted">${c[3]==='global'?'Одна eSIM для путешествий по разным странам. Покрытие будет уточнено после подключения поставщика.':'Мобильный интернет в путешествиях'}</div>
+<h2>Выберите пакет интернета</h2>
+${packs.map((p,i)=>`<button class="item ${plan===i?'chosen':''}" onclick="selectPlan(${i})"><span class="grow"><b style="font-size:22px">${p[0]} ГБ</b><br><span class="muted">${p[1]} дней</span>${i===2?'<br><span class="tag">Популярный</span>':''}</span><span class="price">${c[2]*p[2]} ₽</span><span style="color:var(--lime)">${plan===i?'●':'○'}</span></button>`).join('')}
+<button class="primary" onclick="go('checkout')">Продолжить · ${c[2]*packs[plan][2]} ₽</button>
+<button class="item" onclick="go('check')">Проверить совместимость телефона ›</button>
+<div class="muted">Все тарифы и цены демонстрационные.</div>`);
+}
+
+function checkout(){
+const c=countries[idx],p=packs[plan];
+display(back('plans')+`
+<h1>Ваш заказ</h1>
+<div class="panel">
+<span class="flag">${c[0]}</span>
+<h2>${c[1]}</h2>
+${p[0]} ГБ · ${p[1]} дней
+<h2 class="price">${c[2]*p[2]} ₽</h2>
+</div>
+${notice('Тестовый режим. Деньги не списываются. Реальная eSIM не выпускается.')}
+<button class="primary" onclick="createOrder()">Создать тестовый заказ</button>
+${link('privacy','Политика конфиденциальности')}`);
+}
+
+function createOrder(){
+orders.push({
+c:countries[idx],
+p:packs[plan],
+id:'FZ-'+Date.now()
+});
+tg?.HapticFeedback?.notificationOccurred('success');
+go('orders');
+}
+
+function myOrders(){
+display('<h1>Мои eSIM</h1>'+
+(orders.length?orders.map(o=>`
+<div class="panel">
+<span class="flag">${o.c[0]}</span>
+<h2>${o.c[1]}</h2>
+<span class="tag">Тестовый заказ</span>
+<p>${o.p[0]} ГБ · ${o.p[1]} дней</p>
+<div class="muted">${o.id}</div>
+<p>Не оплачен. eSIM не выпущена.</p>
+${link('iphone','Инструкция для iPhone')}
+${link('android','Инструкция для Android')}
+</div>`).join(''):
+'<div class="empty"><h2>Здесь будут ваши eSIM</h2><p>Выберите направление и подходящий тариф.</p></div>')+
+'<button class="primary" onclick="go(\'home\')">Выбрать тариф</button>');
+}
+
+const devices={
+Apple:['iPhone XR','iPhone XS','iPhone 11','iPhone 12','iPhone 13','iPhone 14','iPhone 15','iPhone 16','iPhone 17','iPhone SE 2020','iPhone SE 2022'],
+Samsung:['Galaxy S20','Galaxy S21','Galaxy S22','Galaxy S23','Galaxy S24','Galaxy S25','Galaxy Z Flip','Galaxy Z Fold','Galaxy A54','Galaxy A55'],
+Google:['Pixel 6','Pixel 7','Pixel 8','Pixel 9','Pixel 10'],
+Xiaomi:['Xiaomi 12T Pro','Xiaomi 13','Xiaomi 14','Xiaomi 15'],
+Honor:['Magic5 Pro','Magic6 Pro','Magic7 Pro'],
+Other:['Другая модель']
+};
+
+function check(){
+display(back('home')+`
+<h1>Подходит ли мой телефон?</h1>
+<p>Выберите производителя и модель вашего смартфона.</p>
+<select id="brand" onchange="models()">
+${Object.keys(devices).map(b=>`<option>${b}</option>`).join('')}
+</select>
+<select id="model" onchange="checkResult()"></select>
+<div id="result"></div>
+<h2>Как проверить самостоятельно</h2>
+<div class="panel"><b>iPhone</b>
+${steps(['Откройте <b>«Настройки»</b>.','Выберите <b>«Сотовая связь»</b>.','Найдите <b>«Добавить eSIM»</b>.'])}
+</div>
+<div class="panel"><b>Android</b>
+${steps(['Откройте <b>«Настройки»</b>.','Введите в поиске слово <b>eSIM</b>.','Проверьте наличие функции добавления eSIM.'])}
+</div>
+<h2>Дополнительная проверка</h2>
+${steps(['Откройте приложение для звонков.','Наберите <b>*#06#</b>.','Проверьте наличие номера <b>EID</b>.'])}
+${notice('Наличие EID не гарантирует поддержку eSIM сторонних операторов. Учитывайте регион выпуска и ограничения вашего телефона.')}
+${link('iphone','Установка на iPhone')}
+${link('samsung','Установка на Samsung')}
+${link('android','Установка на Android')}`);
+models();
+}
+
+function models(){
+const b=document.getElementById('brand').value;
+document.getElementById('model').innerHTML=devices[b].map(m=>`<option>${m}</option>`).join('');
+checkResult();
+}
+
+function checkResult(){
+const b=document.getElementById('brand').value;
+const m=document.getElementById('model').value;
+const likely=['Apple','Google','Samsung'].includes(b)&&!m.includes('A54')&&!m.includes('A55');
+document.getElementById('result').innerHTML=`
+<div class="panel">
+<b style="color:var(--lime)">${likely?'Обычно поддерживает eSIM':'Требуется дополнительная проверка'}</b>
+<p>${m}</p>
+<div class="muted">Предварительный результат. Совместимость зависит от точной модификации, региона выпуска и блокировки оператора. Проверьте настройки телефона перед покупкой.</div>
+</div>`;
+}
+
+const guides={
+intro:`<h1>Что такое eSIM?</h1>
+<p>eSIM — электронная SIM-карта. Она позволяет пользоваться мобильным интернетом, не вставляя новую физическую SIM-карту в телефон.</p>
+${steps(['Выберите страну путешествия.','Выберите нужный объём интернета.','После покупки получите QR-код.','Установите eSIM и включите её для мобильного интернета по прибытии.'])}
+${notice('Вашу обычную SIM-карту вынимать не нужно.')}
+<button class="primary" onclick="go('check')">Проверить мой телефон</button>`,
+
+iphone:`<h1>Установка на iPhone</h1>
+<p>Подключитесь к Wi-Fi. Перед установкой уточните, когда начинает действовать ваш тариф.</p>
+${steps(['Откройте <b>«Настройки»</b> — серый значок с шестерёнкой.','Выберите <b>«Сотовая связь»</b>.','Нажмите <b>«Добавить eSIM»</b>.','Выберите <b>«Использовать QR-код»</b>.','Откройте полученный QR-код на другом телефоне или компьютере и отсканируйте его.','Подтвердите установку. Назовите новую линию FLYZIVO.','До поездки оставьте обычную SIM для мобильного интернета.'])}
+${notice('На iOS 17.4 и новее также можно нажать и удерживать QR-код в поддерживаемом браузере или почте.')}
+${link('arrival','Как включить интернет по прилёте')}
+<a href="https://support.apple.com/ru-ru/118669">Официальная инструкция Apple</a>`,
+
+samsung:`<h1>Установка на Samsung</h1>
+${steps(['Подключитесь к Wi-Fi.','Откройте <b>«Настройки»</b>.','Нажмите <b>«Подключения»</b>.','Откройте <b>«Диспетчер SIM-карт»</b>.','Нажмите <b>«Добавить eSIM»</b>.','Выберите сканирование QR-кода.','Отсканируйте код с другого экрана и подтвердите установку.'])}
+${notice('Не удаляйте установленную eSIM.')}
+${link('arrival','Как включить интернет по прилёте')}`,
+
+android:`<h1>Установка на Android</h1>
+${link('samsung','У меня Samsung Galaxy')}
+<h2>Google Pixel</h2>
+${steps(['Подключитесь к Wi-Fi.','Откройте <b>«Настройки»</b>.','Выберите <b>«Сеть и интернет»</b>.','Откройте раздел SIM-карт.','Выберите добавление SIM-карты и настройку eSIM.','Отсканируйте QR-код и завершите установку.'])}
+<h2>Другие смартфоны</h2>
+<p>Введите eSIM в поиске настроек телефона. Названия пунктов могут различаться в зависимости от производителя и прошивки.</p>
+${link('arrival','Как включить интернет по прилёте')}`,
+
+arrival:`<h1>Вы прилетели. Что дальше?</h1>
+${steps(['Откройте настройки мобильной связи.','Включите установленную линию FLYZIVO.','Выберите FLYZIVO для мобильного интернета.','Отключите автоматическое переключение мобильных данных между SIM-картами.','Включите роуминг данных для FLYZIVO, если этого требует тариф. На основной SIM отключите роуминг данных.','Отключите Wi-Fi и попробуйте открыть любой сайт.'])}
+${notice('Звонки и SMS по основной SIM могут оплачиваться отдельно. Чтобы полностью исключить её роуминговые расходы, выключите основную линию.')}
+${link('problem','Интернет не заработал')}`,
+
+problem:`<h1>Интернет не работает?</h1>
+${steps(['Проверьте, входит ли страна в ваш тариф.','Убедитесь, что eSIM включена.','Выберите FLYZIVO для мобильного интернета.','Проверьте роуминг данных и APN согласно инструкции к тарифу.','Включите авиарежим на 20 секунд, затем выключите.','Перезагрузите телефон.','Проверьте остаток интернета и срок действия пакета.'])}
+${notice('<b>Не удаляйте eSIM!</b> Повторная установка может быть недоступна.')}
+<button class="primary" onclick="go('support')">Связаться с поддержкой</button>`,
+
+calls:`<h1>Что будет с моим номером?</h1>
+<p>Ваш обычный номер телефона сохранится.</p>
+<p>Большинство туристических eSIM предназначены только для интернета. Обычные звонки и SMS оплачиваются согласно тарифам вашего основного оператора.</p>
+<p>Аккаунты и переписки в мессенджерах обычно сохраняются. Менять зарегистрированный номер не требуется.</p>`,
+
+privacy:`<h1>Политика конфиденциальности</h1>
+<span class="tag">Проект документа</span>
+<p>FLYZIVO — демонстрационный прототип сервиса туристических eSIM.</p>
+<h2>Данные пользователей</h2>
+<p>Прототип не имеет собственной серверной базы данных. Тестовые заказы хранятся в памяти текущей страницы.</p>
+<h2>Цели обработки данных</h2>
+<p>В коммерческой версии данные будут использоваться для выполнения заказов и оказания поддержки.</p>
+<h2>Платежи</h2>
+<p>Приём платежей в текущей версии отключён.</p>
+${notice('Окончательная политика будет опубликована после определения оператора персональных данных, поставщика eSIM, платёжной системы, правовых оснований и сроков хранения данных.')}`
+};
+
+function guide(t){
+if(page!=='guide')previous=page;
+topic=t;
+go('guide');
+}
+
+function help(){
+display(`
+<h1>Чем вам помочь?</h1>
+<div class="panel"><b style="font-size:20px">Всегда на связи</b><p>Подробные инструкции для вашего телефона.</p></div>
+<h2>Начало работы</h2>
+${link('intro','Что такое eSIM?')}
+<button class="item" onclick="go('check')">Подходит ли мой телефон? ›</button>
+<h2>Установка eSIM</h2>
+${link('iphone','Установка на iPhone')}
+${link('samsung','Установка на Samsung')}
+${link('android','Установка на Android')}
+<h2>Во время путешествия</h2>
+${link('arrival','Что делать по прилёте?')}
+${link('problem','Интернет не работает')}
+${link('calls','Звонки и мой номер')}
+<h2>Документы</h2>
+${link('privacy','Политика конфиденциальности')}
+<button class="primary" onclick="go('support')">Связаться с поддержкой</button>`);
+}
+
+function profile(){
+display(`
+<h1>Профиль</h1>
+<div class="panel">
+<h2>Путешественник</h2>
+<span class="tag">Демо-аккаунт</span>
+</div>
+<button class="item" onclick="go('orders')">Мои заказы ›</button>
+<button class="item" onclick="go('help')">Помощь и инструкции ›</button>
+${link('privacy','Политика конфиденциальности')}
+<p class="muted">FLYZIVO · Версия 0.2.1</p>`);
+}
+
+function render(){
+switch(page){
+case 'home':home();break;
+case 'plans':tariffs();break;
+case 'checkout':checkout();break;
+case 'orders':myOrders();break;
+case 'check':check();break;
+case 'help':help();break;
+case 'profile':profile();break;
+case 'guide':display(back(previous)+guides[topic]);break;
+case 'support':
+display(back('help')+'<h1>Служба поддержки</h1><div class="panel">Подготовьте номер заказа, модель телефона и название страны.</div>'+notice('В демонстрационной версии оператор поддержки пока не подключён.')+link('problem','Проверить настройки интернета'));
+break;
+}
+}
+render();
+</script>
+</body>
+</html>
